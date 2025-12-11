@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .container-card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .expense-item {
+            transition: all 0.2s ease-in-out;
+        }
+        .expense-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        /* Custom red border for validation feedback */
+        .input-error {
+            border-color: #ef4444 !important; /* Tailwind red-500 */
+        }
+        /* Hide default number input arrows */
+        input[type='number']::-webkit-inner-spin-button, 
+        input[type='number']::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type='number'] { 
+            -moz-appearance: textfield; 
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8 flex justify-center items-start">
+
+    <!-- Main Application Container -->
+    <div id="app-container" class="w-full max-w-4xl">
+        <header class="text-center mb-8">
+            <!-- CHANGED: text-blue-700 to text-green-700 -->
+            <h1 class="text-4xl font-extrabold text-green-700">SPEND-LOG!! </h1>
+            <p class="text-xl text-gray-600 mt-2">Track your expense.... </p>
+            <div id="storage-status" class="mt-4 text-sm text-gray-500">
+                <p>You Only Live Once</p>
+            </div>
+        </header>
+
+        <!-- Loading Indicator (Will hide quickly as data is local) -->
+        <div id="loading" class="text-center py-12 text-green-500">
+            <svg class="animate-spin h-8 w-8 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-2">Loading local data...</p>
+        </div>
+
+        <!-- Expense Management Section -->
+        <div id="main-content" class="hidden">
+            
+            <!-- Trip Management Display -->
+            <div class="mb-6 flex justify-between items-center bg-white p-4 rounded-xl container-card">
+                <div class="flex flex-col sm:flex-row sm:items-center">
+                    <span class="text-gray-500 text-sm mr-2">Current Trip:</span>
+                    <span id="current-trip-name" class="text-xl font-bold text-green-700">Loading...</span>
+                </div>
+                <button id="open-trip-modal" class="flex items-center space-x-1 text-sm text-green-600 hover:text-green-800 font-medium px-3 py-2 bg-green-50 rounded-lg transition hover:bg-green-100">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>Change Trip</span>
+                </button>
+            </div>
+
+            <!-- Add New Expense Card -->
+            <div class="container-card bg-white p-6 rounded-xl mb-8">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Add New Expense</h2>
+                <form id="add-expense-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    
+                    <input type="text" id="description" placeholder="Description (e.g., Dinner in Delhi)" required
+                            class="md:col-span-2 p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500">
+
+                    <input type="number" id="amount" placeholder="Amount (e.g., 850.50)" step="0.01" required
+                            class="p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500">
+
+                    <select id="category" required
+                            class="p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 bg-white">
+                        <option value="" disabled selected>Select Category</option>
+                        <option value="Food">Food & Dining🍴</option>
+                        <option value="Transport">Transportation and fuel⛽</option>
+                        <option value="Accommodation">Accommodation🛏️</option>
+                        <option value="Activity">Activities & Entry Fees💵</option>
+                        <option value="Shopping">Shopping🛍️</option>
+                        <option value="Other">Other</option>
+                    </select>
+
+                    <button type="submit"
+                            class="md:col-span-4 lg:col-span-4 p-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition duration-150 ease-in-out">
+                        Record Expense
+                    </button>
+                </form>
+            </div>
+
+            <!-- Expense History Card -->
+            <div class="container-card bg-white p-6 rounded-xl">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Expense History</h2>
+                
+                <div id="summary" class="bg-green-50 p-4 rounded-lg mb-4 flex justify-between items-center font-medium text-green-800">
+                    <p>Total Expenses for this Trip:</p>
+                    <p id="total-amount" class="text-2xl font-extrabold">₹0.00</p>
+                </div>
+
+                <div id="expense-list" class="space-y-3">
+                    <!-- Expenses will be dynamically inserted here -->
+                    <p id="no-expenses" class="text-center text-gray-500">No expenses recorded yet. Start tracking!</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Custom Modal for Trip Selection/Creation/Renaming -->
+        <div id="trip-modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center hidden z-50 p-4">
+            <div class="bg-white p-6 rounded-xl w-full max-w-lg m-4 shadow-2xl">
+                <div class="flex justify-between items-center border-b pb-3 mb-4">
+                    <h3 class="text-2xl font-bold text-gray-800">Manage Trips</h3>
+                    <button id="close-trip-modal" class="text-gray-400 hover:text-gray-600 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Create New Trip Form -->
+                <form id="create-trip-form" class="mb-6 p-4 border border-green-200 bg-green-50 rounded-lg space-y-3">
+                    <label class="block text-sm font-medium text-gray-700">Create New Trip/Project</label>
+                    <div class="flex space-x-2">
+                        <input type="text" id="new-trip-name" placeholder="e.g., Hyderabad Trip 2024" required
+                                class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500">
+                        <button type="submit" class="px-4 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition">
+                            Create & Select
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Existing Trips List -->
+                <h4 class="text-lg font-semibold text-gray-700 mb-3">Select / Rename Trip (Press Enter to save, Esc to cancel)</h4>
+                <ul id="trip-list" class="space-y-2 max-h-64 overflow-y-auto">
+                    <li class="text-center text-gray-500 p-4">Loading trips...</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Custom Modal for Delete Confirmation (Modified to handle both expense and trip) -->
+        <div id="confirm-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden z-50">
+            <div class="bg-white p-6 rounded-xl w-full max-w-sm m-4">
+                <h3 id="modal-title" class="text-xl font-bold mb-4 text-red-700">Confirm Deletion</h3>
+                <p id="modal-message" class="mb-6 text-gray-700">Are you sure you want to delete this item?</p>
+                <div class="flex justify-end space-x-3">
+                    <button id="cancel-delete" class="px-4 py-2 text-gray-600 bg-gray-200 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+                    <button id="confirm-delete" class="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700 transition">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic (Local Storage) -->
+    <script>
+        // --- LOCAL STORAGE KEY ---
+        const LOCAL_STORAGE_KEY = 'local_expense_tracker_data';
+
+        let appData = {
+            trips: [], // [{ id, name, timestamp }]
+            expenses: [], // [{ id, tripId, description, amountCents, category, timestamp }]
+        };
+
+        let currentTripId = null;
+        let currentTripName = null;
+
+        // --- UI Element References ---
+        const loadingEl = document.getElementById('loading');
+        const mainContentEl = document.getElementById('main-content');
+        const expenseListEl = document.getElementById('expense-list');
+        const totalAmountEl = document.getElementById('total-amount');
+        const noExpensesEl = document.getElementById('no-expenses');
+        const addExpenseFormEl = document.getElementById('add-expense-form');
+        const descriptionInput = document.getElementById('description');
+        const amountInput = document.getElementById('amount');
+        const categorySelect = document.getElementById('category');
+        
+        // Trip UI elements
+        const currentTripNameEl = document.getElementById('current-trip-name');
+        const openTripModalBtn = document.getElementById('open-trip-modal');
+        const tripModal = document.getElementById('trip-modal');
+        const tripListEl = document.getElementById('trip-list');
+        const createTripFormEl = document.getElementById('create-trip-form');
+        const newTripNameInput = document.getElementById('new-trip-name');
+        const closeTripModalBtn = document.getElementById('close-trip-modal');
+
+        // Modal elements (reused for both expense and trip deletion)
+        const confirmModal = document.getElementById('confirm-modal');
+        const modalTitleEl = document.getElementById('modal-title');
+        const modalMessageEl = document.getElementById('modal-message');
+        const confirmDeleteBtn = document.getElementById('confirm-delete');
+        const cancelDeleteBtn = document.getElementById('cancel-delete');
+        
+        // State for deletion
+        let itemToDelete = { id: null, type: null, name: null }; 
+
+        // --- LOCAL STORAGE MANAGEMENT ---
+
+        /**
+         * Loads data from localStorage into the appData object.
+         */
+        const loadLocalData = () => {
+            try {
+                const serializedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (serializedData) {
+                    const loadedData = JSON.parse(serializedData);
+                    appData = {
+                        trips: loadedData.trips || [],
+                        expenses: loadedData.expenses || [],
+                    };
+                    console.log("Data loaded successfully from localStorage.");
+                } else {
+                    console.log("No data found in localStorage. Starting fresh.");
+                }
+            } catch (e) {
+                console.error("Error loading data from localStorage:", e);
+                // Fallback to empty data on error
+                appData = { trips: [], expenses: [] };
+            }
+        };
+
+        /**
+         * Saves the current appData object to localStorage.
+         */
+        const saveLocalData = () => {
+            try {
+                const serializedData = JSON.stringify(appData);
+                localStorage.setItem(LOCAL_STORAGE_KEY, serializedData);
+                console.log("Data saved successfully to localStorage.");
+            } catch (e) {
+                console.error("Error saving data to localStorage:", e);
+            }
+        };
+
+        /**
+         * Generates a simple unique ID.
+         */
+        const generateId = () => crypto.randomUUID();
+
+        // --- UTILITIES ---
+
+        /**
+         * Converts cents to a localized currency string (₹XX.YY)
+         */
+        const formatCurrency = (cents) => {
+            const rupees = cents / 100;
+            // Use 'en-IN' locale for Indian Rupee symbol and formatting
+            return rupees.toLocaleString('en-IN', { 
+                style: 'currency',
+                currency: 'INR',
+                minimumFractionDigits: 2,
+            });
+        };
+
+        /**
+         * Initializes the app and starts the display logic.
+         */
+        const initializeApp = () => {
+            loadLocalData();
+
+            // Check for initial trips and create a default if none exist
+            if (appData.trips.length === 0) {
+                createNewTrip("My First Trip");
+            }
+
+            // Find or set the current trip
+            const storedTripId = localStorage.getItem('current_trip_id');
+            let initialTrip = appData.trips.find(t => t.id === storedTripId);
+            
+            if (!initialTrip && appData.trips.length > 0) {
+                appData.trips.sort((a, b) => b.timestamp - a.timestamp);
+                initialTrip = appData.trips[0];
+            }
+            
+            if (initialTrip) {
+                selectTrip(initialTrip.id, initialTrip.name);
+            }
+
+            // Hide loading, show content
+            loadingEl.classList.add('hidden');
+            mainContentEl.classList.remove('hidden');
+        };
+
+        // --- TRIP MANAGEMENT LOGIC ---
+        
+        /**
+         * Toggles between display mode and edit mode for a specific trip name in the modal.
+         */
+        const toggleEditMode = (tripId, enable = true) => {
+            const nameDisplay = document.getElementById(`trip-name-${tripId}`);
+            const nameInput = document.getElementById(`trip-input-${tripId}`);
+            const renameBtn = document.querySelector(`.rename-btn[data-id="${tripId}"]`);
+
+            if (!nameDisplay || !nameInput || !renameBtn) return;
+
+            if (enable) {
+                // Switch to edit mode
+                nameDisplay.classList.add('hidden');
+                nameInput.classList.remove('hidden');
+                nameInput.focus();
+                nameInput.select(); // Select existing text
+                renameBtn.innerHTML = `
+                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                `; // Checkmark icon
+                renameBtn.title = 'Save Rename (or press Enter)';
+            } else {
+                // Switch back to display mode
+                nameDisplay.classList.remove('hidden');
+                nameInput.classList.add('hidden');
+                renameBtn.innerHTML = `
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                `; // Edit icon
+                renameBtn.title = 'Rename Trip';
+            }
+        };
+        
+        /**
+         * Triggers re-rendering of the trip list based on current appData.
+         */
+        const renderTrips = () => {
+            tripListEl.innerHTML = '';
+            
+            if (appData.trips.length === 0) {
+                 tripListEl.innerHTML = `<li class="text-center text-gray-500 p-4">No trips available. Create one above!</li>`;
+                 return;
+            }
+            
+            appData.trips.sort((a, b) => b.timestamp - a.timestamp) // Newest first
+            .forEach(trip => {
+                const item = document.createElement('li');
+                const isActive = trip.id === currentTripId;
+                
+                item.className = `p-3 flex items-center rounded-lg cursor-default transition ${isActive ? 'bg-green-100 border-green-500 border-l-4 font-semibold text-green-800' : 'bg-gray-50 text-gray-700'}`;
+                
+                // Trip Name Display Area (clickable to select)
+                const nameDisplay = document.createElement('span');
+                nameDisplay.textContent = trip.name;
+                nameDisplay.id = `trip-name-${trip.id}`;
+                nameDisplay.className = `flex-1 cursor-pointer hover:underline ${isActive ? 'text-green-800' : 'text-gray-700'} truncate`;
+                nameDisplay.title = 'Click to select this trip';
+
+                nameDisplay.addEventListener('click', () => {
+                    selectTrip(trip.id, trip.name);
+                    tripModal.classList.add('hidden');
+                });
+                
+                // Input Field for Editing (initially hidden)
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.value = trip.name;
+                nameInput.id = `trip-input-${trip.id}`;
+                nameInput.className = 'hidden flex-1 p-1 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 mr-2';
+                
+                // Keydown listener for Enter (save) and Escape (cancel)
+                nameInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        renameTrip(trip.id, nameInput.value.trim());
+                    }
+                    if (e.key === 'Escape') {
+                        // Revert value to original and exit edit mode
+                        nameInput.value = trip.name; 
+                        toggleEditMode(trip.id, false);
+                    }
+                });
+
+
+                // Right side buttons container
+                const buttonContainer = document.createElement('div');
+                buttonContainer.className = 'flex items-center space-x-2 ml-4';
+                
+                // Rename Button (acts as Edit/Save toggle)
+                const renameButton = document.createElement('button');
+                renameButton.type = 'button';
+                renameButton.className = 'rename-btn p-1 rounded-full text-gray-400 hover:text-green-600 hover:bg-white transition';
+                renameButton.title = 'Rename Trip';
+                renameButton.setAttribute('data-id', trip.id);
+                renameButton.innerHTML = `
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                `;
+                
+                renameButton.addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    
+                    if (nameInput.classList.contains('hidden')) {
+                        // Currently in display mode, switch to edit
+                        toggleEditMode(trip.id, true);
+                    } else {
+                        // Currently in edit mode, save the rename
+                        renameTrip(trip.id, nameInput.value.trim());
+                    }
+                });
+                buttonContainer.appendChild(renameButton);
+                
+                // NEW: Delete Button
+                if (!isActive) {
+                    const deleteButton = document.createElement('button');
+                    deleteButton.type = 'button';
+                    deleteButton.className = 'delete-trip-btn p-1 rounded-full text-red-400 hover:text-red-600 hover:bg-red-50 transition';
+                    deleteButton.title = `Delete trip: ${trip.name} and all its expenses`;
+                    deleteButton.setAttribute('data-id', trip.id);
+                    deleteButton.innerHTML = `
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    `;
+                    deleteButton.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        showConfirmModal(trip.id, 'trip', trip.name);
+                    });
+                    buttonContainer.appendChild(deleteButton);
+                } else {
+                    // Active status badge
+                    const activeBadge = document.createElement('span');
+                    activeBadge.className = 'text-xs px-2 py-0.5 bg-green-500 text-white rounded-full';
+                    activeBadge.textContent = 'Active';
+                    activeBadge.title = 'Cannot delete active trip. Please switch first.';
+                    buttonContainer.appendChild(activeBadge);
+                }
+
+
+                item.appendChild(nameDisplay);
+                item.appendChild(nameInput);
+                item.appendChild(buttonContainer);
+                tripListEl.appendChild(item);
+            });
+        };
+
+        /**
+         * Renames a trip in appData and saves.
+         */
+        const renameTrip = (tripId, newName) => {
+            newName = newName.trim();
+            
+            const trip = appData.trips.find(t => t.id === tripId);
+            
+            if (!newName) {
+                // If user clears the name, revert and exit edit mode without saving.
+                if (trip) {
+                    toggleEditMode(tripId, false);
+                    document.getElementById(`trip-input-${tripId}`).value = trip.name;
+                }
+                return; 
+            }
+
+            if (trip && trip.name !== newName) {
+                trip.name = newName;
+                saveLocalData();
+                
+                // If the current trip was renamed, update the main UI display
+                if (currentTripId === tripId) {
+                    currentTripName = newName;
+                    currentTripNameEl.textContent = currentTripName;
+                }
+            }
+            
+            // Always exit edit mode and re-render trips to update the list/state
+            renderTrips();
+        };
+
+        /**
+         * Creates a new trip, adds it to appData, saves, and re-renders trips.
+         */
+        const createNewTrip = (name) => {
+            const tripName = name.trim() || `Untitled Trip ${new Date().toLocaleDateString()}`;
+            const newTrip = {
+                id: generateId(),
+                name: tripName,
+                timestamp: Date.now(),
+            };
+            
+            appData.trips.push(newTrip);
+            saveLocalData();
+            
+            // Select the new trip immediately
+            selectTrip(newTrip.id, newTrip.name);
+        };
+
+        /**
+         * Sets the active trip and triggers expense loading for that trip.
+         */
+        const selectTrip = (id, name) => {
+            currentTripId = id;
+            currentTripName = name;
+            
+            // Cache active trip ID in local storage for persistence across reloads
+            localStorage.setItem('current_trip_id', id);
+            
+            // Update the UI
+            currentTripNameEl.textContent = currentTripName;
+            
+            // Re-render expenses for the new trip and update the modal list
+            renderExpenses();
+            renderTrips(); 
+        };
+        
+        /**
+         * Handles form submission for creating a new trip.
+         */
+        const handleCreateTripSubmit = (e) => {
+            e.preventDefault();
+            const newTripName = newTripNameInput.value.trim();
+            if (newTripName) {
+                createNewTrip(newTripName);
+                newTripNameInput.value = '';
+                tripModal.classList.add('hidden');
+            }
+        };
+
+        // --- EXPENSE TRACKER LOGIC ---
+        
+        /**
+         * Renders the list of expenses and updates the total for the current trip.
+         */
+        const renderExpenses = () => {
+            expenseListEl.innerHTML = '';
+            let totalCents = 0;
+
+            const currentTripExpenses = appData.expenses.filter(e => e.tripId === currentTripId);
+
+            if (currentTripExpenses.length === 0) {
+                noExpensesEl.classList.remove('hidden');
+                totalAmountEl.textContent = formatCurrency(0);
+                return;
+            }
+
+            noExpensesEl.classList.add('hidden');
+
+            // Sort by date (newest first)
+            currentTripExpenses.sort((a, b) => b.timestamp - a.timestamp);
+
+            currentTripExpenses.forEach(expense => {
+                totalCents += expense.amountCents;
+
+                const timestamp = new Date(expense.timestamp);
+                const date = timestamp.toLocaleDateString();
+                const time = timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'expense-item flex justify-between items-center p-4 border rounded-xl bg-gray-50 hover:bg-gray-100';
+                itemDiv.innerHTML = `
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-gray-800 truncate">${expense.description}</p>
+                        <p class="text-sm text-gray-500 mt-0.5">${date} at ${time} · ${expense.category}</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <p class="text-lg font-bold text-red-600">${formatCurrency(expense.amountCents)}</p>
+                        <button data-id="${expense.id}" data-type="expense" class="delete-btn text-red-400 hover:text-red-600 transition p-1 rounded-full hover:bg-red-50" title="Delete Expense">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                `;
+                expenseListEl.appendChild(itemDiv);
+            });
+
+            totalAmountEl.textContent = formatCurrency(totalCents);
+
+            // Attach delete button listeners
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const id = e.currentTarget.getAttribute('data-id');
+                    showConfirmModal(id, 'expense', 'this expense');
+                });
+            });
+        };
+
+
+        // --- CRUD Operations (Local Storage) ---
+
+        /**
+         * Adds a new expense item to appData and saves.
+         */
+        const addExpense = (e) => {
+            e.preventDefault();
+            if (!currentTripId) {
+                console.error("No current trip selected.");
+                return;
+            }
+
+            const description = descriptionInput.value.trim();
+            const amount = parseFloat(amountInput.value);
+            const category = categorySelect.value;
+            
+            amountInput.classList.remove('input-error');
+
+            if (isNaN(amount) || amount <= 0) {
+                console.error("Validation Error: Please enter a valid positive amount.");
+                amountInput.focus();
+                amountInput.classList.add('input-error'); 
+                return;
+            }
+
+            const amountCents = Math.round(amount * 100);
+
+            const newExpense = {
+                id: generateId(),
+                tripId: currentTripId,
+                description,
+                amountCents,
+                category,
+                timestamp: Date.now(),
+            };
+
+            appData.expenses.push(newExpense);
+            saveLocalData();
+            renderExpenses();
+
+            // Clear form inputs on success
+            descriptionInput.value = '';
+            amountInput.value = '';
+            categorySelect.value = '';
+            descriptionInput.focus();
+        };
+
+        /**
+         * Deletes a single expense item from appData.
+         */
+        const deleteSingleExpense = (expenseId) => {
+            if (!expenseId) return;
+
+            // Filter out the expense to delete
+            const initialLength = appData.expenses.length;
+            appData.expenses = appData.expenses.filter(e => e.id !== expenseId);
+
+            if (appData.expenses.length < initialLength) {
+                saveLocalData();
+                renderExpenses();
+            }
+        };
+
+        /**
+         * Deletes a trip and all associated expenses.
+         */
+        const deleteTrip = (tripId) => {
+            if (!tripId) return;
+
+            // 1. Remove associated expenses
+            appData.expenses = appData.expenses.filter(e => e.tripId !== tripId);
+
+            // 2. Remove the trip itself
+            appData.trips = appData.trips.filter(t => t.id !== tripId);
+            
+            saveLocalData();
+
+            // 3. Handle active trip change if the current trip was deleted
+            if (currentTripId === tripId) {
+                if (appData.trips.length > 0) {
+                    // Select the first remaining trip
+                    appData.trips.sort((a, b) => b.timestamp - a.timestamp);
+                    const newActiveTrip = appData.trips[0];
+                    selectTrip(newActiveTrip.id, newActiveTrip.name);
+                } else {
+                    // No trips left, create a new default one
+                    createNewTrip("My New Default Trip");
+                }
+            }
+
+            // Re-render everything
+            renderTrips();
+            renderExpenses(); 
+        };
+        
+        // --- Modal/Confirmation Logic ---
+        
+        /**
+         * Shows the generic confirmation modal.
+         */
+        const showConfirmModal = (id, type, name) => {
+            itemToDelete = { id, type, name };
+            
+            let title = 'Confirm Deletion';
+            let message = '';
+
+            if (type === 'trip') {
+                title = `Delete Trip: ${name}`;
+                message = `Are you sure you want to permanently delete the trip "${name}" and ALL its recorded expenses? This action cannot be undone.`;
+            } else if (type === 'expense') {
+                title = 'Confirm Expense Deletion';
+                message = `Are you sure you want to delete this expense?`;
+            }
+            
+            modalTitleEl.textContent = title;
+            modalMessageEl.textContent = message;
+            confirmModal.classList.remove('hidden');
+        };
+
+        /**
+         * Hides the generic confirmation modal and resets state.
+         */
+        const hideConfirmModal = () => {
+            itemToDelete = { id: null, type: null, name: null };
+            confirmModal.classList.add('hidden');
+        };
+
+        // --- MAIN INITIALIZATION ---
+        
+        // Execute the initialization function when the script loads
+        window.onload = initializeApp;
+
+        // --- Attach Event Listeners ---
+        
+        // Expense tracker form
+        addExpenseFormEl.addEventListener('submit', addExpense);
+        
+        // Delete Modal buttons
+        cancelDeleteBtn.addEventListener('click', hideConfirmModal);
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (itemToDelete.id && itemToDelete.type) {
+                if (itemToDelete.type === 'expense') {
+                    deleteSingleExpense(itemToDelete.id);
+                } else if (itemToDelete.type === 'trip') {
+                    deleteTrip(itemToDelete.id);
+                }
+                // Hide modal and re-render trip list (for trip deletion)
+                hideConfirmModal();
+                tripModal.classList.add('hidden'); // Close trip modal after deletion
+            }
+        });
+        
+        // Trip Management buttons
+        openTripModalBtn.addEventListener('click', () => {
+            renderTrips(); // Ensure the modal list is fresh
+            tripModal.classList.remove('hidden');
+        });
+        closeTripModalBtn.addEventListener('click', () => tripModal.classList.add('hidden'));
+        createTripFormEl.addEventListener('submit', handleCreateTripSubmit);
+
+    </script>
+</body>
+</html>
